@@ -1,0 +1,15 @@
+[Unit]
+Description=Run belegbote nightly (Gmail → DATEV Upload Mail)
+
+[Timer]
+# Nightly, off-peak. One run per day is the whole cadence (SPEC §3).
+OnCalendar=*-*-* 02:30:00
+
+# Catch up after downtime — "always on" machines still reboot (SPEC §8).
+Persistent=true
+
+# Spread load / avoid a thundering herd if more units land on this box.
+RandomizedDelaySec=15min
+
+[Install]
+WantedBy=timers.target
