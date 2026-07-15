@@ -35,7 +35,7 @@ def sender_domain(sender: str) -> str:
     domain = addr.rpartition("@")[2].lower()
     # Drop anything that could escape a path or break a filename (§9).
     domain = re.sub(r"[^a-z0-9.-]", "", domain).strip(".-")
-    return domain[:_MAX_DOMAIN] or "unknown"
+    return domain[:_MAX_DOMAIN].strip(".-") or "unknown"
 
 
 def subject_stub(subject: str) -> str:

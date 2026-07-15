@@ -35,19 +35,32 @@ def test_domain_sanitized_and_capped():
     """sender_domain strips angle brackets, drops unsafe chars, caps length."""
     assert sender_domain("Vendor GmbH <billing@Vendor.Example>") == "vendor.example"
     assert sender_domain("billing@vendor.example") == "vendor.example"
-    assert len(sender_domain("n@" + "a" * 60 + ".com")) == 40
+    assert len(sender_domain("n@" + "a" * 60 + ".example")) == 40
+
+
+def test_sender_domain_no_trailing_punctuation_after_cap():
+    """Truncating at _MAX_DOMAIN boundary must not leave trailing . or - (§9).
+
+    Regression: when the 40-char slice lands on a dot, re-strip must remove it.
+    39 a's + ".longtld" (47 chars total) → [:40] captures the dot → re-strip removes it.
+    """
+    result = sender_domain("n@" + "a" * 39 + ".longtld")
+    assert result == "a" * 39  # Exact: 39 a's, no trailing dot
+    assert not result.endswith(".")
+    assert not result.endswith("-")
+    assert len(result) <= 40
 
 
 def test_domain_cannot_inject_path_separators():
     """A hostile domain must never produce a filename that escapes a directory (§9)."""
-    assert sender_domain("x <y@evil/../etc.com>") == "evil..etc.com"
+    assert sender_domain("x <y@evil/../etc.example>") == "evil..etc.example"
     name = build_name(
-        sender="x <y@e/vil.com>", subject="../../etc/passwd", sha256_hex=SHA,
+        sender="x <y@e/vil.example>", subject="../../etc/passwd", sha256_hex=SHA,
         ext=".pdf", day="2026-07-15",
     )
     assert "/" not in name
     assert "\\" not in name
-    assert name == "2026-07-15_evil.com_etc-passwd_deadbeef.pdf"
+    assert name == "2026-07-15_evil.example_etc-passwd_deadbeef.pdf"
 
 
 def test_missing_domain_falls_back_to_unknown():
