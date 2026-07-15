@@ -1,0 +1,35 @@
+[project]
+name = "belegbote"
+version = "0.1.0"
+description = "Nightly courier that carries Belege from Gmail to DATEV Unternehmen online."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+authors = [{ name = "newgate" }]
+
+# Runtime dependencies: NONE, by design (SPEC §13). belegbote is stdlib-only —
+# imaplib, smtplib, email, sqlite3, hashlib. This zero-dependency guarantee is
+# the whole point; it is why it will still run in 2031. Every proposed runtime
+# dependency needs a justification in the PR. (M2 may add an LLM client and a
+# ZUGFeRD XML parser and nothing else.)
+dependencies = []
+
+[project.scripts]
+belegbote = "belegbote.cli:main"
+
+# Dev / CI tooling only, managed by uv. NEVER shipped to the production host —
+# there, systemd runs `python3 -m belegbote` against the system interpreter
+# with no uv and no installed packages (see deploy/belegbote.service).
+[dependency-groups]
+dev = [
+    "pytest>=8",
+]
+
+[build-system]
+# Build-time only (not a runtime dependency). Provides the wheel so the
+# `belegbote` console script can be installed in dev.
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

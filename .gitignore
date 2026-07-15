@@ -216,3 +216,19 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- belegbote ---
+# PUBLIC REPO: never commit real secrets or state. The standard rules above
+# already ignore `.env`/`.venv`; these are belt-and-suspenders (SPEC §9).
+# Any env file except the placeholder template.
+*.env
+belegbote.env
+!*.env.example
+# SQLite ledger — dedup cache + audit trail, never committed.
+*.db
+*.db-wal
+*.db-shm
+state.db
+# uv lockfile is dev-tooling; commit it deliberately if you want reproducible
+# dev envs. Left tracked by default — remove the next line to ignore it.
+# uv.lock

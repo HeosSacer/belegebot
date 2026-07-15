@@ -1,0 +1,37 @@
+[Unit]
+Description=belegbote — nightly Gmail → DATEV Upload Mail courier
+Documentation=file:%h/belegbote/SPEC.md
+After=network-online.target
+Wants=network-online.target
+# Fire a notification unit on failure so a job that dies in March is not
+# discovered in October (SPEC §7.4, §8). Define belegbote-failure@.service
+# yourself (e.g. it mails an operator or pings a webhook).
+OnFailure=belegbote-failure@%n.service
+
+[Service]
+Type=oneshot
+
+# The repo is checked out here; `python3 -m belegbote` imports the package from
+# the working directory. Adjust to wherever you deploy it.
+WorkingDirectory=/opt/belegbote
+
+# Secrets live ONLY here: mode 0600, owned by root, NEVER in the repo (SPEC §9).
+# systemd (PID 1) reads this as root before dropping privileges.
+EnvironmentFile=/etc/belegbote.env
+
+# systemd owns the DB directory and its permissions. STATE_DB defaults to
+# /var/lib/belegbote/state.db, which is exactly this directory (SPEC §8, §10).
+StateDirectory=belegbote
+
+# Least privilege (SPEC §9): a dedicated, transient service identity — NOT a
+# human's account with a script attached. A Betriebsprüfung should see a
+# service, not "the CTO's credentials ran the books."
+DynamicUser=yes
+
+# Defence in depth for an unattended network job.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+
+ExecStart=/usr/bin/python3 -m belegbote
