@@ -1,6 +1,6 @@
 """Collision-proof filename construction (SPEC F6, §4.1).
 
-Scaffold: pure-function tests, no fixtures needed. Skipped until M1 lands.
+Pure-function tests, no fixtures needed.
 """
 
 from belegbote.naming import build_name, sender_domain, subject_stub

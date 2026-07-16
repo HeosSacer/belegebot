@@ -1,8 +1,7 @@
 """Digest rendering — the liveness path (SPEC §8, F10, §12).
 
-Scaffold: pure rendering tests. The zero-activity path is explicitly covered
-because it is the liveness mechanism and never runs during development (§12).
-Skipped until M1.
+Pure rendering tests. The zero-activity path is explicitly covered because it
+is the liveness mechanism and never runs during development (§12).
 """
 
 import inspect

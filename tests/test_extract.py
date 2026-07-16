@@ -1,7 +1,7 @@
 """Extraction / filtering / ZUGFeRD detection (SPEC F2–F4, §4.4, §12).
 
-Scaffold: each case names a fixture and the behaviour it pins down. Bodies are
-skipped until M1 is implemented. No network — parse fixture .eml bytes only.
+No network and no .eml files: messages are composed in memory by the builders
+in conftest.py. is_zugferd is deferred to M2 and its case is skipped.
 """
 
 import pytest

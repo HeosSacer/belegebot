@@ -1,6 +1,6 @@
 """Ledger dedup + audit semantics (SPEC F5, F8, §7.1, §11).
 
-Scaffold: uses an in-memory / tmp_path SQLite DB, no network. Skipped for now.
+Uses an in-memory / tmp_path SQLite DB, no network.
 """
 
 from belegbote.ledger import already_sent, connect, record_review, record_sent

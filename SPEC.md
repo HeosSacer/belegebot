@@ -305,11 +305,16 @@ CREATE TABLE review (                        -- M2; GoBD requires this be visibl
 The hard constraint: **you cannot iterate against production DUO.** Every test send
 lands in the real Belege online and a human has to delete it.
 
-- **Fixture-driven unit tests.** Commit `.eml` files under `tests/fixtures/` covering:
-  plain PDF invoice, ZUGFeRD PDF, bare XRechnung XML, multi-attachment mail, mail with
-  only a signature image, 25 MB attachment, umlauts and RFC 2047-encoded filenames and
-  subjects, `Content-Disposition: inline` PDF. Sanitize real vendor mails; do not commit
-  live invoices.
+- **Builder-driven unit tests.** `tests/conftest.py` composes messages in memory
+  (`make_mail`, `pdf_part`, `xml_part`, `image_part`, `inline_pdf_part`) covering:
+  plain PDF invoice, bare XRechnung XML, multi-attachment mail, mail with only a
+  signature image, 25 MB attachment, umlauts and RFC 2047-encoded filenames and
+  subjects, `Content-Disposition: inline` PDF. **No `.eml` files are committed** —
+  the bytes only need to exercise MIME structure, not carry real data, and synthetic
+  parts keep live vendor mail and PII out of a public repo by construction (§9). The
+  25 MB case is built in memory and never enters git. Never commit live invoices.
+  If a real vendor mail ever breaks extraction, sanitize that one and commit it as a
+  regression fixture — fidelity earned by evidence, not bought speculatively.
 - **No network in unit tests.** Fake the IMAP and SMTP boundaries. Everything
   interesting — extraction, filtering, hashing, naming, dedup — is pure and testable
   offline.

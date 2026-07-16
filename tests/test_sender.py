@@ -1,7 +1,7 @@
 """Message construction for DUO (SPEC F7, §4.1, §4.2).
 
-Scaffold: build_message is pure — assert structure without touching the
-network. The actual send() is faked at the SMTP boundary. Skipped until M1.
+build_message is pure — assert structure without touching the network. The
+actual send() is faked at the SMTP boundary when it lands in Plan 2.
 """
 
 import pytest
