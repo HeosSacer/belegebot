@@ -345,7 +345,7 @@ belegbote/
 │   ├── digest.py          # nightly summary
 │   └── classify.py        # M2 only; absent in M1
 ├── tests/
-│   ├── fixtures/*.eml
+│   ├── conftest.py         # in-memory MIME builders (no committed .eml)
 │   └── test_*.py
 ├── deploy/
 │   ├── belegbote.service
