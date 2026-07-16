@@ -12,7 +12,9 @@ recipient, so message-level hashes differ for identical invoices (§4.2).
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
+from email.header import decode_header
 from email.message import Message
 
 KEEP_EXT = {".pdf", ".xml"}
@@ -44,7 +46,15 @@ class Rejected:
 
 def decode_filename(raw: str) -> str:
     """Decode an RFC 2047-encoded attachment filename to a plain str (§12)."""
-    raise NotImplementedError
+    if not raw:
+        return ""
+    out: list[str] = []
+    for chunk, charset in decode_header(raw):
+        if isinstance(chunk, bytes):
+            out.append(chunk.decode(charset or "utf-8", errors="replace"))
+        else:
+            out.append(chunk)
+    return "".join(out)
 
 
 def extract_attachments(
@@ -56,7 +66,31 @@ def extract_attachments(
     rejected: everything seen-but-not-kept, with a reason, so the digest and
     review queue can account for it (§4.3, F13).
     """
-    raise NotImplementedError
+    kept: list[Attachment] = []
+    rejected: list[Rejected] = []
+    for part in msg.walk():
+        if part.get_content_maintype() == "multipart":
+            continue
+        raw_name = part.get_filename()
+        if not raw_name:
+            continue
+        name = decode_filename(raw_name)
+        ext = os.path.splitext(name)[1].lower()
+        if ext not in KEEP_EXT:
+            continue  # F2: ignore everything that is not a Beleg candidate
+        payload = part.get_payload(decode=True)
+        if payload is None:
+            continue
+        size = len(payload)
+        if size > MAX_BYTES:
+            # F4: never truncate or split — hand it to the review queue.
+            rejected.append(Rejected(orig_name=name, size_bytes=size, reason="too_big"))
+        elif size < size_floor:
+            # F3: signature images, logos, and other sub-floor noise.
+            rejected.append(Rejected(orig_name=name, size_bytes=size, reason="too_small"))
+        else:
+            kept.append(Attachment(orig_name=name, payload=payload, ext=ext))
+    return kept, rejected
 
 
 def is_zugferd(payload: bytes) -> bool:

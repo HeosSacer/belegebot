@@ -12,6 +12,7 @@ Jahresabschluss. Do NOT add two-phase commit here.
 from __future__ import annotations
 
 import sqlite3
+from pathlib import Path
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS sent (
@@ -40,12 +41,19 @@ CREATE TABLE IF NOT EXISTS review (
 
 def connect(path: str) -> sqlite3.Connection:
     """Open the ledger, creating parent dirs if needed and applying SCHEMA."""
-    raise NotImplementedError
+    if path != ":memory:":
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(path)
+    db.executescript(SCHEMA)
+    db.commit()
+    return db
 
 
 def already_sent(db: sqlite3.Connection, sha256_hex: str) -> bool:
     """True if this attachment digest is already recorded as sent (F5)."""
-    raise NotImplementedError
+    return db.execute(
+        "SELECT 1 FROM sent WHERE sha256 = ?", (sha256_hex,)
+    ).fetchone() is not None
 
 
 def record_sent(
@@ -62,7 +70,15 @@ def record_sent(
     sent_at: str,
 ) -> None:
     """Insert a `sent` row. Called ONLY after a successful send (§7.1). Idempotent."""
-    raise NotImplementedError
+    # OR IGNORE: at-least-once means a crash between send and this write causes a
+    # re-send, whose ledger write must not raise (§7.1).
+    db.execute(
+        "INSERT OR IGNORE INTO sent"
+        " (sha256, filename, orig_name, msg_uid, list_id, sender, subject, size_bytes, sent_at)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (sha256_hex, filename, orig_name, msg_uid, list_id, sender, subject, size_bytes, sent_at),
+    )
+    db.commit()
 
 
 def record_review(
@@ -80,4 +96,12 @@ def record_review(
     reason ∈ {too_big, not_beleg, low_confidence, error}. M1 uses too_big|error;
     M2 fills confidence / model_json / prompt_ver.
     """
-    raise NotImplementedError
+    # OR IGNORE keeps the FIRST seen_at: an unresolved item is re-seen every run,
+    # and the original sighting is the audit-relevant one (§4.3).
+    db.execute(
+        "INSERT OR IGNORE INTO review"
+        " (sha256, reason, confidence, model_json, prompt_ver, seen_at)"
+        " VALUES (?, ?, ?, ?, ?, ?)",
+        (sha256_hex, reason, confidence, model_json, prompt_ver, seen_at),
+    )
+    db.commit()

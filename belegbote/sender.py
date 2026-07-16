@@ -17,10 +17,16 @@ target address is a secret (§9): never log it; redact it in digests.
 
 from __future__ import annotations
 
+import os
 from email.message import EmailMessage
 
 SMTP_HOST = "smtp.gmail.com"
 SMTP_PORT = 587
+
+# One MIME type per Belegtyp extension. Anything else is a bug upstream — extract
+# only ever yields .pdf / .xml (F2) — so fall back to octet-stream rather than
+# guessing, and let DUO reject it visibly.
+_MIME_TYPES = {".pdf": ("application", "pdf"), ".xml": ("application", "xml")}
 
 
 def build_message(
@@ -31,7 +37,16 @@ def build_message(
     SMTP forces From to the authenticated user, so the envelope and header
     sender agree automatically, which is exactly what DUO wants (§4.2).
     """
-    raise NotImplementedError
+    msg = EmailMessage()
+    msg["From"] = user
+    msg["To"] = target
+    msg["Subject"] = subject
+    ext = os.path.splitext(filename)[1].lower()
+    maintype, subtype = _MIME_TYPES.get(ext, ("application", "octet-stream"))
+    # No body: DUO discards it and only attachments survive (§4.1). add_attachment
+    # on a body-less message yields a clean multipart/mixed.
+    msg.add_attachment(payload, maintype=maintype, subtype=subtype, filename=filename)
+    return msg
 
 
 def send(user: str, app_password: str, message: EmailMessage) -> None:
